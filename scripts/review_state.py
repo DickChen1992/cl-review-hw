@@ -72,6 +72,8 @@ def report_stem(schematic_name: str, revision: str, kind: str) -> str:
 def datasheet_index_template() -> str:
     return """# Datasheet Index
 
+普通 `R/C/L/FB` 和普通/信号连接器不强制提供 Datasheet；有匹配资料时在此登记并按资料参数审核，无资料时不作为缺失项或资料门阻塞项。连接器即使没有规格书，也必须完成接口阶段线序和逐引脚审核。电源板或模块板分支的输入/输出或大电流功率接插件/焊盘仍需核对额定过流证据，缺少证据时保持未验证。
+
 | RefDes | MPN | Manufacturer | Document | Revision/Date | Evidence Level | Acquisition | Source URL | SHA-256 | Match | Status |
 |---|---|---|---|---|---|---|---|---|---|---|
 """
@@ -82,6 +84,46 @@ def assumptions_template() -> str:
 
 | 假设编号 | 对象 | 假设或覆盖内容 | 确认依据 | 影响范围 | 对结论的限制 |
 |---|---|---|---|---|---|
+"""
+
+
+def high_speed_layout_template() -> str:
+    return """# CL-Review-HW 高速接口识别与 Layout 约束
+
+> 本文件是 PCB Layout/SI 设计输入和建议，不代表 PCB、信号完整性或 EMC 已完成签核。每个实际存在的高速接口必须占一行；没有高速接口时写明判断依据。
+
+| 接口 | 协议/代际/速率 | 相关 RefDes/连接器 | 物理链路 | 目标阻抗 | 层叠与参考平面建议 | 等长/间距/过孔要求 | 耦合/端接/保护 | 依据与状态 |
+|---|---|---|---|---|---|---|---|---|
+"""
+
+
+def test_requirements_template() -> str:
+    return """# CL-Review-HW 测试要求建议
+
+> 本文件定义样机/单板测试要求和验收依据，不代表测试已经完成。按设计实际电路和用户选择填写“纳入 / 不纳入 / 不适用 / 待确认”。
+
+| 测试类别 | 是否纳入 | 适用对象 | 测试项目/条件 | 判定要求 | 测试点/接口 | 方法/设备 | 依据 |
+|---|---|---|---|---|---|---|---|
+| 电源 | 待确认 | | 输入/输出电压精度、纹波噪声、效率、负载调整、瞬态响应、保护 | | | | |
+| 上下电时序 | 待确认 | | 电源轨顺序、延时、上升/下降时间、单调性、EN/PG、复位释放 | | | | |
+| 时钟 | 待确认 | | 频率、精度、抖动、占空比、幅值、稳定时间 | | | | |
+| 复位 | 待确认 | | POR、手动复位、复位脉宽、释放顺序 | | | | |
+| 低速通信接口 | 待确认 | | UART、I2C、SPI、CAN 等电平、时序、协议、环回 | | | | |
+| 高速接口 | 待确认 | | 眼图、阻抗、插损/回损、抖动、误码率、一致性 | | | | |
+| 连接器/线序 | 待确认 | | Pin 1、连续性、线序、极性、屏蔽、绝缘/耐压 | | | | |
+| 温度/热 | 待确认 | | 温升、热降额、关键器件温度 | | | | |
+| EMC/ESD/浪涌 | 待确认 | | 传导/辐射、ESD、浪涌、保护动作 | | | | |
+| 用户自定义 | 待确认 | | | | | | |
+"""
+
+
+def major_chip_interfaces_template() -> str:
+    return """# CL-Review-HW 主要芯片通信接口清单
+
+> 每颗主要芯片的通信、控制和配置接口必须逐项列出。没有主要芯片时写明确不适用依据及 EDIF/PDF 判断。
+
+| RefDes | 芯片/功能 | 接口类型 | 对端器件 | 角色/方向 | 引脚/网络 | 电平/速率 | 上拉/端接/串阻/控制 | 测试点 | 依据/结论 |
+|---|---|---|---|---|---|---|---|---|---|
 """
 
 
@@ -142,6 +184,9 @@ def default_state(
             "datasheet_index": "Datasheet/index.md",
             "review_state": "review/review-state.json",
             "assumptions": "review/review-assumptions.md",
+            "major_chip_interfaces": "review/major-chip-interfaces.md",
+            "high_speed_layout": "review/high-speed-layout.md",
+            "test_requirements": "review/test-requirements.md",
             "sheet_index": "review/sheet-index.csv",
         },
         "report_names": {
@@ -150,7 +195,7 @@ def default_state(
             "incomplete_markdown": f"{report_stem(schematic, normalized_revision, 'incomplete')}.md",
             "incomplete_pdf": f"{report_stem(schematic, normalized_revision, 'incomplete')}.pdf",
         },
-        "next_action": "完成输入检查并运行 EDIF 解析脚本，生成组件清单、网络拓扑和逐引脚覆盖矩阵。",
+        "next_action": "确认评审对象类型（基带板/射频板/电源板/模块板）并完成输入检查，再运行 EDIF 解析脚本，生成组件清单、网络拓扑和逐引脚覆盖矩阵。",
     }
 
 
@@ -201,6 +246,18 @@ def cmd_init(args: argparse.Namespace) -> int:
     write_if_missing(project / "Datasheet" / "index.md", datasheet_index_template())
     write_if_missing(
         project / "review" / "review-assumptions.md", assumptions_template()
+    )
+    write_if_missing(
+        project / "review" / "high-speed-layout.md",
+        high_speed_layout_template(),
+    )
+    write_if_missing(
+        project / "review" / "test-requirements.md",
+        test_requirements_template(),
+    )
+    write_if_missing(
+        project / "review" / "major-chip-interfaces.md",
+        major_chip_interfaces_template(),
     )
     write_if_missing(
         project / "review" / "sheet-index.csv",

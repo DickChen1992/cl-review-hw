@@ -66,6 +66,32 @@ blockquote {
   font-size: 8.8pt;
 }
 
+.report-figure {
+  margin: 8pt auto 12pt auto;
+  text-align: center;
+  page-break-inside: avoid;
+}
+
+.report-figure img {
+  display: block;
+  max-width: 100%;
+  max-height: 155mm;
+  width: auto;
+  height: auto;
+  margin: 0 auto;
+}
+
+.report-figure figcaption {
+  margin-top: 4pt;
+  color: #4b5563;
+  font-size: 8.5pt;
+}
+
+.missing-figure {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
 .table-wrap {
   width: 100%;
   margin: 6pt 0 10pt 0;
@@ -174,9 +200,16 @@ a {
     break-after: avoid;
   }
 
-  table,
   tr,
   blockquote {
+    break-inside: avoid-page;
+  }
+
+  table {
+    break-inside: auto;
+  }
+
+  .report-figure {
     break-inside: avoid-page;
   }
 }

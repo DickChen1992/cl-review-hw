@@ -318,7 +318,7 @@ def build_artifacts(
             else ""
         )
         excluded_evidence = (
-            "ideal R/C/L/FB per CL-Review-HW"
+            "ideal R/C/L/FB fallback: no matching datasheet recorded"
             if ideal
             else "non-electrical mechanical object"
             if non_electrical
@@ -487,7 +487,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Parsed EDIF: {input_path}")
     print(f"Output directory: {out_dir.resolve()}")
     print(f"Components: {len(inventory)}; pins: {len(pins)}; unconnected ports: {len(unconnected)}")
-    print(f"Ideal passives excluded from Datasheet gate: {sum(1 for x in coverage if x['is_ideal_passive'] == 'true')}")
+    print(
+        "Ideal-passive fallback candidates (datasheet optional): "
+        f"{sum(1 for x in coverage if x['is_ideal_passive'] == 'true')}"
+    )
     return 0
 
 

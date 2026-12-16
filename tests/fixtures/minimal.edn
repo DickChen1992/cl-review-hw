@@ -47,6 +47,14 @@
                 (libraryRef TESTLIB)))
             (property Value (string "M3"))
             (property (rename PCB_Footprint "PCB Footprint") (string "HOLE_3MM")))
+          (instance J1
+            (viewRef NetlistView
+              (cellRef CONN_2P
+                (libraryRef TESTLIB)))
+            (property Value (string "CONN_2P"))
+            (property (rename PCB_Footprint "PCB Footprint") (string "CONN_2P"))
+            (portInstance 1)
+            (portInstance 2))
           (net N1
             (joined
               (portRef &1 (instanceRef R1))
@@ -60,4 +68,9 @@
             (joined
               (portRef &2 (instanceRef FB1))
               (portRef B (instanceRef U1)))
-            (property Name (string "FILTER_OUT"))))))))
+            (property Name (string "FILTER_OUT")))
+          (net N4
+            (joined
+              (portRef 1 (instanceRef J1))
+              (portRef 2 (instanceRef J1)))
+            (property Name (string "CONN_PORT"))))))))

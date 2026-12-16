@@ -7,6 +7,11 @@ __pycache__/
 /Datasheet/
 /datasheets/
 /review/
+/quick-review/
+/*_quick-review*.png
+/*_quick-review*.jpg
+/*_quick-review*.jpeg
+/*_quick-review*.md
 /*_hw-review-report*.md
 /*_hw-review-report*.pdf
 /*_hw-review-incomplete*.md

@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import html
+import mimetypes
 import os
 import re
 import shutil
@@ -52,7 +54,55 @@ def table_cell_html(raw: str) -> str:
     return inline_markdown(raw)
 
 
-def markdown_to_html(markdown: str) -> str:
+def standalone_image_html(line: str, base_dir: Path | None) -> str | None:
+    match = re.match(r"^\s*!\[([^\]]*)\]\(([^)]+)\)\s*$", line)
+    if not match:
+        return None
+    alt = match.group(1).strip()
+    source = match.group(2).strip()
+    if source.startswith("<") and source.endswith(">"):
+        source = source[1:-1].strip()
+
+    if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", source):
+        alt_attr = html.escape(alt, quote=True)
+        src_attr = html.escape(source, quote=True)
+        caption = f"<figcaption>{html.escape(alt)}</figcaption>" if alt else ""
+        return (
+            f'<figure class="report-figure"><img src="{src_attr}" alt="{alt_attr}">'
+            f"{caption}</figure>"
+        )
+
+    source_path = Path(source).expanduser()
+    if not source_path.is_absolute():
+        source_path = (base_dir or Path.cwd()) / source_path
+    source_path = source_path.resolve()
+    if not source_path.exists():
+        return (
+            '<p class="missing-figure">'
+            f"[图像未找到：{html.escape(source)}]"
+            "</p>"
+        )
+
+    mime, _ = mimetypes.guess_type(source_path.name)
+    if mime not in {
+        "image/png",
+        "image/jpeg",
+        "image/svg+xml",
+        "image/gif",
+        "image/webp",
+    }:
+        mime = "image/png"
+    encoded = base64.b64encode(source_path.read_bytes()).decode("ascii")
+    alt_attr = html.escape(alt, quote=True)
+    data_uri = f"data:{mime};base64,{encoded}"
+    caption = f"<figcaption>{html.escape(alt)}</figcaption>" if alt else ""
+    return (
+        f'<figure class="report-figure"><img src="{html.escape(data_uri, quote=True)}" '
+        f'alt="{alt_attr}">{caption}</figure>'
+    )
+
+
+def markdown_to_html(markdown: str, base_dir: Path | None = None) -> str:
     lines = markdown.splitlines()
     out: list[str] = []
     i = 0
@@ -71,6 +121,12 @@ def markdown_to_html(markdown: str) -> str:
             if i < len(lines):
                 i += 1
             out.append("<pre><code>" + html.escape("\n".join(code_lines)) + "</code></pre>")
+            continue
+
+        image_block = standalone_image_html(line, base_dir)
+        if image_block is not None:
+            out.append(image_block)
+            i += 1
             continue
 
         if line.strip().startswith("|"):
@@ -243,7 +299,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     markdown = input_path.read_text(encoding="utf-8")
-    body = markdown_to_html(markdown)
+    body = markdown_to_html(markdown, base_dir=input_path.parent)
     title_match = re.search(r"(?m)^#\s+(.+)$", markdown)
     title = args.title or (title_match.group(1).strip() if title_match else input_path.stem)
     css = css_path.read_text(encoding="utf-8")

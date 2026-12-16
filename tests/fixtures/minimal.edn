@@ -1,0 +1,63 @@
+(edif minimal_test
+  (edifVersion 2 0 0)
+  (edifLevel 0)
+  (keywordMap (keywordLevel 0))
+  (status
+    (written
+      (timeStamp 2026 1 1 0 0 0)
+      (program "cl-review-hw-test")
+      (version "1.0")))
+  (library TESTLIB
+    (edifLevel 0)
+    (technology (numberDefinition))
+    (cell TOP
+      (view NetlistView
+        (viewType NETLIST)
+        (interface)
+        (contents
+          (instance R1
+            (viewRef NetlistView
+              (cellRef RES
+                (libraryRef TESTLIB)))
+            (property Value (string "10K"))
+            (property (rename PCB_Footprint "PCB Footprint") (string "R0402"))
+            (portInstance &1)
+            (portInstance &2))
+          (instance FB1
+            (viewRef NetlistView
+              (cellRef FB
+                (libraryRef TESTLIB)))
+            (property Value (string "20R@100MHz"))
+            (property (rename PCB_Footprint "PCB Footprint") (string "FB0402"))
+            (portInstance &1)
+            (portInstance &2))
+          (instance U1
+            (viewRef NetlistView
+              (cellRef TEST_MCU
+                (libraryRef TESTLIB)))
+            (property Value (string "TEST-MCU"))
+            (property (rename Manufacturer "Manufacturer") (string "Acme"))
+            (property Remark (string "quoted value with (parentheses)"))
+            (portInstance A)
+            (portInstance B)
+            (portInstance C))
+          (instance HOLE1
+            (viewRef NetlistView
+              (cellRef HOLE
+                (libraryRef TESTLIB)))
+            (property Value (string "M3"))
+            (property (rename PCB_Footprint "PCB Footprint") (string "HOLE_3MM")))
+          (net N1
+            (joined
+              (portRef &1 (instanceRef R1))
+              (portRef A (instanceRef U1))))
+          (net N2
+            (joined
+              (portRef &2 (instanceRef R1))
+              (portRef &1 (instanceRef FB1)))
+            (property Name (string "FILTER_IN")))
+          (net N3
+            (joined
+              (portRef &2 (instanceRef FB1))
+              (portRef B (instanceRef U1)))
+            (property Name (string "FILTER_OUT"))))))))

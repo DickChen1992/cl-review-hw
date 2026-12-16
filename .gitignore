@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Private review inputs and generated outputs
+/Datasheet/
+/datasheets/
+/review/
+/*_hw-review-report*.md
+/*_hw-review-report*.pdf
+/*_hw-review-incomplete*.md
+/*_hw-review-incomplete*.pdf

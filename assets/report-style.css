@@ -1,0 +1,182 @@
+@page {
+  size: A4 landscape;
+  margin: 11mm 10mm 12mm 10mm;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Microsoft YaHei", "Segoe UI", "Noto Sans CJK SC", Arial, sans-serif;
+  color: #1f2937;
+  font-size: 9.2pt;
+  line-height: 1.48;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+h1 {
+  font-size: 20pt;
+  color: #0f3d69;
+  margin: 0 0 8pt 0;
+  padding-bottom: 6pt;
+  border-bottom: 2.5pt solid #1f6f9f;
+  letter-spacing: 0.2pt;
+}
+
+h2 {
+  font-size: 14pt;
+  color: #123f65;
+  margin: 14pt 0 6pt 0;
+  padding-left: 6pt;
+  border-left: 4pt solid #2f80b7;
+  page-break-after: avoid;
+}
+
+h3 {
+  font-size: 11pt;
+  color: #164d78;
+  margin: 10pt 0 4pt 0;
+  page-break-after: avoid;
+}
+
+h4 {
+  font-size: 10pt;
+  color: #374151;
+  margin: 8pt 0 3pt 0;
+}
+
+p {
+  margin: 4pt 0;
+}
+
+blockquote {
+  margin: 6pt 0 9pt 0;
+  padding: 6pt 9pt;
+  background: #eef6fb;
+  border-left: 3pt solid #3186b8;
+  color: #29465b;
+  font-size: 8.8pt;
+}
+
+.table-wrap {
+  width: 100%;
+  margin: 6pt 0 10pt 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 7.9pt;
+  line-height: 1.36;
+  margin: 3pt 0 8pt 0;
+}
+
+thead {
+  display: table-header-group;
+}
+
+tr {
+  page-break-inside: avoid;
+  page-break-after: auto;
+}
+
+th {
+  background: #174f79;
+  color: white;
+  font-weight: 600;
+  border: 0.5pt solid #c8d8e5;
+  padding: 4pt 4.5pt;
+  text-align: left;
+  vertical-align: middle;
+}
+
+td {
+  border: 0.5pt solid #cad6e0;
+  padding: 3.6pt 4.5pt;
+  vertical-align: top;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+tbody tr:nth-child(even) td {
+  background: #f7fafc;
+}
+
+code {
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 0.92em;
+  color: #7a2e2e;
+  background: #f3f4f6;
+  padding: 0 1.5pt;
+  border-radius: 2pt;
+}
+
+strong {
+  color: #111827;
+}
+
+ul,
+ol {
+  margin: 4pt 0 7pt 18pt;
+  padding: 0;
+}
+
+li {
+  margin: 2pt 0;
+}
+
+ul.nested,
+ol.nested {
+  margin: 2pt 0 3pt 15pt;
+}
+
+.badge {
+  display: inline-block;
+  padding: 1pt 5pt;
+  border-radius: 8pt;
+  font-size: 7.5pt;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.severe {
+  background: #b91c1c;
+  color: white;
+}
+
+.medium {
+  background: #d97706;
+  color: white;
+}
+
+.suggestion {
+  background: #2563eb;
+  color: white;
+}
+
+a {
+  color: #145d91;
+  text-decoration: none;
+}
+
+@media print {
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
+  table,
+  tr,
+  blockquote {
+    break-inside: avoid-page;
+  }
+}

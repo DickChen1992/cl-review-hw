@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from PIL import Image, ImageDraw, ImageFont, ImageOps
+    from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps
 except ImportError as exc:  # pragma: no cover - exercised only without Pillow
     raise SystemExit(
         "Pillow is required for quick review annotation. Install with: pip install Pillow"
@@ -52,6 +52,14 @@ SEVERITY_ALIASES = {
     "建议": "low",
     "低": "low",
 }
+
+ELLIPSE_FILL_ALPHA = 18
+MARKER_FILL_ALPHA = 72
+MARKER_TEXT_ALPHA = 250
+MARKER_ELLIPSE_GAP = 4
+MARKER_MARKER_GAP = 3
+MARKER_SEARCH_STEP = 3
+CONTENT_MASK_TOLERANCE = 24
 
 FONT_CANDIDATES_REGULAR = [
     Path(r"C:\Windows\Fonts\msyh.ttc"),
@@ -444,6 +452,18 @@ def draw_legend(
         x += label_width + gap
 
 
+def number_box_size(
+    draw: ImageDraw.ImageDraw,
+    number: int,
+    font: ImageFont.FreeTypeFont,
+) -> tuple[int, int]:
+    label = str(number)
+    text_box = draw.textbbox((0, 0), label, font=font)
+    width = max(30, (text_box[2] - text_box[0]) + 16)
+    height = max(28, (text_box[3] - text_box[1]) + 12)
+    return width, height
+
+
 def draw_number_box(
     draw: ImageDraw.ImageDraw,
     x: int,
@@ -454,18 +474,199 @@ def draw_number_box(
 ) -> None:
     label = str(number)
     text_box = draw.textbbox((0, 0), label, font=font)
-    width = max(30, (text_box[2] - text_box[0]) + 16)
-    height = max(28, (text_box[3] - text_box[1]) + 12)
+    width, height = number_box_size(draw, number, font)
     draw.rounded_rectangle(
-        (x, y, x + width, y + height),
+        (x, y, x + width - 1, y + height - 1),
         radius=4,
-        fill=tint(color, 0.10),
-        outline=color,
-        width=3,
+        fill=(*color, MARKER_FILL_ALPHA),
     )
     text_x = x + (width - (text_box[2] - text_box[0])) / 2
     text_y = y + (height - (text_box[3] - text_box[1])) / 2 - text_box[1]
-    draw.text((text_x, text_y), label, font=font, fill=(17, 24, 39))
+    draw.text(
+        (text_x, text_y),
+        label,
+        font=font,
+        fill=(17, 24, 39, MARKER_TEXT_ALPHA),
+    )
+
+
+def estimate_background_color(image: Image.Image) -> tuple[int, int, int]:
+    sample = image.copy()
+    sample.thumbnail((400, 400))
+    colors = sample.getcolors(maxcolors=sample.width * sample.height)
+    if not colors:
+        return (255, 255, 255)
+    return max(colors, key=lambda item: item[0])[1]
+
+
+def build_annotation_content_mask(image: Image.Image) -> Image.Image:
+    """Mark pixels that differ enough from the dominant schematic background."""
+    background = estimate_background_color(image)
+    channel_differences = []
+    for channel, background_value in zip(image.split(), background):
+        background_channel = Image.new("L", image.size, background_value)
+        channel_differences.append(ImageChops.difference(channel, background_channel))
+    raw_difference = ImageChops.lighter(
+        ImageChops.lighter(channel_differences[0], channel_differences[1]),
+        channel_differences[2],
+    )
+    return raw_difference.point(
+        lambda value: 255 if value > CONTENT_MASK_TOLERANCE else 0
+    )
+
+
+def rectangles_overlap(
+    first: tuple[int, int, int, int],
+    second: tuple[int, int, int, int],
+    gap: int = 0,
+) -> bool:
+    return (
+        first[0] < second[2] + gap
+        and first[2] + gap > second[0]
+        and first[1] < second[3] + gap
+        and first[3] + gap > second[1]
+    )
+
+
+def rectangle_distance(
+    first: tuple[int, int, int, int],
+    second: tuple[int, int, int, int],
+) -> int:
+    horizontal = max(second[0] - first[2], first[0] - second[2], 0)
+    vertical = max(second[1] - first[3], first[1] - second[3], 0)
+    return horizontal + vertical
+
+
+def marker_box_is_clear(
+    box: tuple[int, int, int, int],
+    content_mask: Image.Image,
+    ellipse_rects: list[tuple[int, int, int, int]],
+    marker_rects: list[tuple[int, int, int, int]],
+) -> bool:
+    image_width, image_height = content_mask.size
+    if box[0] < 0 or box[1] < 0 or box[2] > image_width or box[3] > image_height:
+        return False
+    if any(
+        rectangles_overlap(box, ellipse, MARKER_ELLIPSE_GAP)
+        for ellipse in ellipse_rects
+    ):
+        return False
+    if any(
+        rectangles_overlap(box, marker, MARKER_MARKER_GAP)
+        for marker in marker_rects
+    ):
+        return False
+    return content_mask.crop(box).getbbox() is None
+
+
+def ordered_marker_anchors(
+    low: int,
+    high: int,
+    desired: int,
+) -> list[int]:
+    if low > high:
+        return []
+    desired = max(low, min(high, desired))
+    values = {desired}
+    for offset in range(MARKER_SEARCH_STEP, max(desired - low, high - desired) + 1, MARKER_SEARCH_STEP):
+        left = desired - offset
+        right = desired + offset
+        if left >= low:
+            values.add(left)
+        if right <= high:
+            values.add(right)
+    for value in range(low, high + 1, MARKER_SEARCH_STEP):
+        values.add(value)
+    values.add(low)
+    values.add(high)
+    return sorted(
+        values,
+        key=lambda value: (abs(value - desired), value),
+    )
+
+
+def candidate_marker_positions(
+    target: tuple[int, int, int, int],
+    size: tuple[int, int],
+    image_size: tuple[int, int],
+):
+    image_width, image_height = image_size
+    width, height = size
+    left, top, right, bottom = target
+    center_x = round((left + right) / 2)
+    center_y = round((top + bottom) / 2)
+
+    horizontal_low = max(0, left - width // 2)
+    horizontal_high = min(image_width - width, right - width // 2)
+    horizontal_anchors = ordered_marker_anchors(
+        horizontal_low,
+        horizontal_high,
+        center_x - width // 2,
+    )
+    vertical_low = max(0, top - height // 2)
+    vertical_high = min(image_height - height, bottom - height // 2)
+    vertical_anchors = ordered_marker_anchors(
+        vertical_low,
+        vertical_high,
+        center_y - height // 2,
+    )
+
+    max_distance = max(image_width, image_height)
+    for distance in range(
+        MARKER_ELLIPSE_GAP,
+        max_distance + 1,
+        MARKER_SEARCH_STEP,
+    ):
+        upper_y = top - height - distance
+        lower_y = bottom + distance
+        if 0 <= upper_y <= image_height - height:
+            for x in horizontal_anchors:
+                yield (x, upper_y)
+        if 0 <= lower_y <= image_height - height:
+            for x in horizontal_anchors:
+                yield (x, lower_y)
+
+        left_x = left - width - distance
+        right_x = right + distance
+        if 0 <= left_x <= image_width - width:
+            for y in vertical_anchors:
+                yield (left_x, y)
+        if 0 <= right_x <= image_width - width:
+            for y in vertical_anchors:
+                yield (right_x, y)
+
+
+def find_clear_marker_position(
+    content_mask: Image.Image,
+    ellipse_rects: list[tuple[int, int, int, int]],
+    marker_rects: list[tuple[int, int, int, int]],
+    target: tuple[int, int, int, int],
+    size: tuple[int, int],
+) -> tuple[int, int] | None:
+    width, height = size
+    for x, y in candidate_marker_positions(target, size, content_mask.size):
+        box = (x, y, x + width, y + height)
+        if marker_box_is_clear(box, content_mask, ellipse_rects, marker_rects):
+            return x, y
+
+    image_width, image_height = content_mask.size
+    best: tuple[int, int] | None = None
+    best_distance: int | None = None
+    for y in range(0, image_height - height + 1, MARKER_SEARCH_STEP):
+        for x in range(0, image_width - width + 1, MARKER_SEARCH_STEP):
+            box = (x, y, x + width, y + height)
+            if not marker_box_is_clear(
+                box,
+                content_mask,
+                ellipse_rects,
+                marker_rects,
+            ):
+                continue
+            distance = rectangle_distance(box, target)
+            if best_distance is None or distance < best_distance:
+                best = (x, y)
+                best_distance = distance
+    return best
 
 
 def render_annotated_image(
@@ -533,6 +734,74 @@ def render_annotated_image(
     panel_bottom = panel_cursor
 
     left_y = margin + top_height
+    ellipse_geometries: list[dict[str, Any]] = []
+    ellipse_rects_local: list[tuple[int, int, int, int]] = []
+    for finding in findings:
+        x, y, width, height = finding["bbox"]
+        padding = max(3, round(min(max(width, height) * 0.06, 6)))
+        left = max(margin + 1, margin + x - padding)
+        top = max(left_y + 1, left_y + y - padding)
+        right = min(margin + image_width - 1, margin + x + width + padding)
+        bottom = min(left_y + image_height - 1, left_y + y + height + padding)
+        if right - left < 28:
+            center = (left + right) / 2
+            left = max(margin + 1, center - 14)
+            right = min(margin + image_width - 1, center + 14)
+        if bottom - top < 28:
+            center = (top + bottom) / 2
+            top = max(left_y + 1, center - 14)
+            bottom = min(left_y + image_height - 1, center + 14)
+        ellipse_geometries.append(
+            {
+                "finding": finding,
+                "box": (left, top, right, bottom),
+            }
+        )
+        ellipse_rects_local.append(
+            (
+                round(left - margin),
+                round(top - left_y),
+                round(right - margin),
+                round(bottom - left_y),
+            )
+        )
+
+    marker_sizes = [
+        number_box_size(temp_draw, finding["number"], fonts["marker"])
+        for finding in findings
+    ]
+    content_mask = build_annotation_content_mask(image)
+    marker_positions: list[tuple[int, int] | None] = []
+    placed_marker_rects_local: list[tuple[int, int, int, int]] = []
+    for finding, size, ellipse_rect in zip(
+        findings,
+        marker_sizes,
+        ellipse_rects_local,
+    ):
+        local_position = find_clear_marker_position(
+            content_mask,
+            ellipse_rects_local,
+            placed_marker_rects_local,
+            ellipse_rect,
+            size,
+        )
+        if local_position is None:
+            marker_positions.append(None)
+            continue
+        local_x, local_y = local_position
+        placed_marker_rects_local.append(
+            (
+                local_x,
+                local_y,
+                local_x + size[0],
+                local_y + size[1],
+            )
+        )
+        marker_positions.append((margin + local_x, left_y + local_y))
+
+    if any(position is None for position in marker_positions):
+        gap = max(gap, max(size[0] for size in marker_sizes) + 16)
+
     canvas_height = max(left_y + image_height + margin, panel_bottom + margin)
     canvas_width = margin + image_width + gap + panel_width + margin
     canvas = Image.new("RGB", (canvas_width, canvas_height), (255, 255, 255))
@@ -560,56 +829,74 @@ def render_annotated_image(
             1.38,
         )
 
+    gutter_x = margin + image_width + 8
+    gutter_marker_rects: list[tuple[int, int, int, int]] = []
+    for index, position in enumerate(marker_positions):
+        if position is not None:
+            continue
+        size = marker_sizes[index]
+        ellipse_rect = ellipse_rects_local[index]
+        desired_y = (
+            left_y
+            + round((ellipse_rect[1] + ellipse_rect[3]) / 2)
+            - size[1] // 2
+        )
+        minimum_y = left_y
+        maximum_y = canvas_height - size[1] - margin
+        desired_y = max(minimum_y, min(maximum_y, desired_y))
+        step = size[1] + MARKER_MARKER_GAP
+        candidates = [desired_y]
+        for offset in range(step, canvas_height, step):
+            candidates.extend((desired_y - offset, desired_y + offset))
+        for y in candidates:
+            if y < minimum_y or y > maximum_y:
+                continue
+            candidate_rect = (
+                gutter_x,
+                y,
+                gutter_x + size[0],
+                y + size[1],
+            )
+            if any(
+                rectangles_overlap(
+                    candidate_rect,
+                    placed,
+                    MARKER_MARKER_GAP,
+                )
+                for placed in gutter_marker_rects
+            ):
+                continue
+            marker_positions[index] = (gutter_x, y)
+            gutter_marker_rects.append(candidate_rect)
+            break
+
     canvas.paste(image, (margin, left_y))
     overlay = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
     overlay_draw = ImageDraw.Draw(overlay)
 
-    for finding in findings:
-        x, y, width, height = finding["bbox"]
+    for geometry in ellipse_geometries:
+        finding = geometry["finding"]
         color = SEVERITIES[finding["severity"]]["color"]
-        padding = max(8, round(min(max(width, height) * 0.12, 24)))
-        left = max(margin + 1, margin + x - padding)
-        top = max(left_y + 1, left_y + y - padding)
-        right = min(margin + image_width - 1, margin + x + width + padding)
-        bottom = min(left_y + image_height - 1, left_y + y + height + padding)
-        if right - left < 28:
-            center = (left + right) / 2
-            left = max(margin + 1, center - 14)
-            right = min(margin + image_width - 1, center + 14)
-        if bottom - top < 28:
-            center = (top + bottom) / 2
-            top = max(left_y + 1, center - 14)
-            bottom = min(left_y + image_height - 1, center + 14)
         overlay_draw.ellipse(
-            (left, top, right, bottom),
-            fill=(*color, 24),
-            outline=(*color, 255),
-            width=max(4, round(min(canvas.size) / 420)),
+            geometry["box"],
+            fill=(*color, ELLIPSE_FILL_ALPHA),
         )
 
-    canvas = Image.alpha_composite(canvas.convert("RGBA"), overlay).convert("RGB")
-    draw = ImageDraw.Draw(canvas)
-
-    for finding in findings:
-        x, y, width, height = finding["bbox"]
+    for finding, marker_position in zip(findings, marker_positions):
+        if marker_position is None:
+            continue
         color = SEVERITIES[finding["severity"]]["color"]
-        padding = max(8, round(min(max(width, height) * 0.12, 24)))
-        left = max(margin + 1, margin + x - padding)
-        top = max(left_y + 1, left_y + y - padding)
-        right = min(margin + image_width - 1, margin + x + width + padding)
-        bottom = min(left_y + image_height - 1, left_y + y + height + padding)
-        box_x = max(margin + 2, left - 4)
-        box_x = min(box_x, margin + image_width - 64)
-        box_y = max(left_y + 2, top - 14)
-        box_y = min(box_y, left_y + image_height - 34)
         draw_number_box(
-            draw,
-            box_x,
-            box_y,
+            overlay_draw,
+            marker_position[0],
+            marker_position[1],
             finding["number"],
             color,
             fonts["marker"],
         )
+
+    canvas = Image.alpha_composite(canvas.convert("RGBA"), overlay).convert("RGB")
+    draw = ImageDraw.Draw(canvas)
 
     panel_x = margin + image_width + gap
     panel_top = margin

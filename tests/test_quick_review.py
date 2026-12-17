@@ -36,6 +36,66 @@ class QuickReviewTests(unittest.TestCase):
         draw.line((510, 240, 620, 240), fill=(40, 40, 40), width=2)
         image.save(path, format="PNG")
 
+    def test_number_marker_background_is_translucent(self) -> None:
+        import annotate_quick_review
+
+        font_path = annotate_quick_review.find_font(
+            None,
+            annotate_quick_review.FONT_CANDIDATES_BOLD,
+        )
+        font = annotate_quick_review.load_font(font_path, 18)
+        overlay = Image.new("RGBA", (80, 60), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(overlay)
+        color = (211, 47, 47)
+        annotate_quick_review.draw_number_box(draw, 5, 5, 1, color, font)
+
+        colored_pixels = [
+            pixel
+            for pixel in (
+                overlay.getpixel((x, y))
+                for y in range(overlay.height)
+                for x in range(overlay.width)
+            )
+            if pixel[:3] == color
+        ]
+        self.assertTrue(colored_pixels)
+        self.assertEqual(
+            {pixel[3] for pixel in colored_pixels},
+            {annotate_quick_review.MARKER_FILL_ALPHA},
+        )
+        self.assertLess(annotate_quick_review.MARKER_FILL_ALPHA, 255)
+
+    def test_marker_position_avoids_ellipse_and_schematic_content(self) -> None:
+        import annotate_quick_review
+
+        image = Image.new("RGB", (180, 120), (255, 255, 255))
+        draw = ImageDraw.Draw(image)
+        draw.line((0, 55, 179, 55), fill=(30, 30, 30), width=2)
+        draw.rectangle((55, 35, 95, 70), outline=(30, 30, 30), width=2)
+
+        target = (50, 30, 100, 75)
+        marker_size = (30, 28)
+        content_mask = annotate_quick_review.build_annotation_content_mask(image)
+        position = annotate_quick_review.find_clear_marker_position(
+            content_mask,
+            [target],
+            [],
+            target,
+            marker_size,
+        )
+
+        self.assertIsNotNone(position)
+        x, y = position
+        marker_box = (x, y, x + marker_size[0], y + marker_size[1])
+        self.assertFalse(
+            annotate_quick_review.rectangles_overlap(
+                marker_box,
+                target,
+                annotate_quick_review.MARKER_ELLIPSE_GAP,
+            )
+        )
+        self.assertIsNone(content_mask.crop(marker_box).getbbox())
+
     def test_render_quick_review_png_and_markdown_with_three_severities(self) -> None:
         import annotate_quick_review
 
@@ -111,6 +171,14 @@ class QuickReviewTests(unittest.TestCase):
             self.assertIn((211, 47, 47), colors)
             self.assertIn((238, 108, 0), colors)
             self.assertIn((25, 118, 210), colors)
+            schematic_region = annotated.crop((0, 0, 830, annotated.height))
+            schematic_colors = {
+                color
+                for _, color in schematic_region.getcolors(maxcolors=10_000_000)
+            }
+            self.assertNotIn((211, 47, 47), schematic_colors)
+            self.assertNotIn((238, 108, 0), schematic_colors)
+            self.assertNotIn((25, 118, 210), schematic_colors)
 
             markdown = output_md.read_text(encoding="utf-8")
             self.assertIn("# U1 电源局部快速审核（标注版）", markdown)

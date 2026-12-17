@@ -1,0 +1,84 @@
+{
+    "title":  "U14 JWM9215AEC 12V\u21925V \u7535\u6e90\u5c40\u90e8\u5feb\u901f\u8bc4\u5ba1",
+    "subtitle":  "\u4f9d\u636e JWM9215AEC Rev.0.2\uff082025-10-16\uff09Datasheet \u4e0e\u5c40\u90e8\u539f\u7406\u56fe\u622a\u56fe",
+    "summary":  "\u53d1\u73b0 1 \u9879\u9ad8\u98ce\u9669\u548c 4 \u9879\u4e2d\u98ce\u9669\u3002EN \u76f4\u63a5\u4e0a\u62c9\u5230 12V \u8d85\u8fc7\u5f15\u811a\u7edd\u5bf9\u6700\u5927\u989d\u5b9a\u503c\uff0c\u5e94\u4f18\u5148\u4fee\u6b63\uff1b\u5176\u4f59\u9879\u76ee\u9700\u6309\u76ee\u6807\u8d1f\u8f7d\u3001\u540e\u7ea7\u903b\u8f91\u7535\u5e73\u548c Datasheet \u63a8\u8350\u5916\u56f4\u5b8c\u6210\u95ed\u73af\u3002",
+    "evidence":  [
+                     "JWM9215AEC Rev.0.2 Datasheet\uff1ap.2\u3001p.4\u3001p.7\u3001p.11\u201312\u3001p.15",
+                     "Murata BLM18KG260TN1D\uff1a26\u03a9@100MHz\u3001\u989d\u5b9a 6A\u3001DCR \u7ea6 7m\u03a9",
+                     "\u5c40\u90e8\u539f\u7406\u56fe\u622a\u56fe\uff081398\u00d7478\uff09"
+                 ],
+    "footnote":  "\u672c\u7ed3\u679c\u4ec5\u4e3a\u5c40\u90e8\u5feb\u901f\u8bc4\u5ba1\uff0c\u4e0d\u662f\u6574\u677f\u7b7e\u6838\u3002VDD_5V \u6700\u5927\u8d1f\u8f7d\u3001PG_5V \u540e\u7ea7\u7535\u5e73\u548c\u6574\u677f\u7f51\u8868\u672a\u63d0\u4f9b\u3002",
+    "coordinate_mode":  "pixels",
+    "findings":  [
+                     {
+                         "id":  "Q-001",
+                         "severity":  "high",
+                         "title":  "EN \u76f4\u63a5\u4e0a\u62c9\u5230 12V\uff0c\u8d85\u8fc7 4V \u7edd\u5bf9\u6700\u5927\u989d\u5b9a\u503c",
+                         "bbox":  [
+                                      562,
+                                      118,
+                                      76,
+                                      76
+                                  ],
+                         "comment":  "R78 \u5c06 EN \u76f4\u63a5\u62c9\u5230 VDD_12V\uff0c\u7a33\u6001\u7ea6 12V\uff1b\u624b\u518c p.4 \u89c4\u5b9a\u5176\u4ed6\u5f15\u811a\u7edd\u5bf9\u6700\u5927\u4ec5 4V\uff0c\u5b58\u5728\u8fc7\u538b\u635f\u574f\u98ce\u9669\u3002",
+                         "evidence":  "JWM9215AEC Datasheet p.4\uff1bp.11\u201312 Enable/UVLO\u3002",
+                         "fix":  "\u6539\u4e3a VIN\u2192EN\u2192AGND \u7684 UVLO \u5206\u538b\uff0c\u4f7f EN\u22644V \u4e14\u9ad8\u4e8e 1.22V\u3002\u4f8b\u5982 10k\u03a9 \u4e0a\u81c2\u3001\u7ea6 1.3k\u03a9 \u4e0b\u81c2\uff0c12V \u65f6 EN\u22481.4V\u3002"
+                     },
+                     {
+                         "id":  "Q-002",
+                         "severity":  "medium",
+                         "title":  "\u81ea\u4e3e\u7535\u5bb9 C78 \u4e3a 1\u00b5F\uff0c\u4e0e\u63a8\u8350\u7684 0.1\u00b5F \u4e0d\u4e00\u81f4",
+                         "bbox":  [
+                                      694,
+                                      27,
+                                      84,
+                                      44
+                                  ],
+                         "comment":  "C78 \u4f4d\u4e8e BST\u2013SW \u81ea\u4e3e\u56de\u8def\uff0c\u5374\u6807\u4e3a 1\u00b5F\uff1b\u624b\u518c\u5178\u578b\u5e94\u7528\u548c\u5f15\u811a\u8bf4\u660e\u5747\u8981\u6c42 0.1\u00b5F \u4f4e ESR \u9676\u74f7\u7535\u5bb9\u3002\u5bb9\u503c\u5927 10 \u500d\u4f1a\u6539\u53d8\u81ea\u4e3e\u5145\u7535\u65f6\u95f4\u5e76\u53ef\u80fd\u5f71\u54cd\u9ad8\u9891\u9a71\u52a8\u3002",
+                         "evidence":  "JWM9215AEC Datasheet p.2\u3001p.7 BST\u3001p.15\u201316 External Bootstrap Capacitor\u3002",
+                         "fix":  "\u6539\u4e3a 0.1\u00b5F \u4f4e ESR X5R/X7R \u9676\u74f7\u7535\u5bb9\uff0c\u5e76\u7d27\u9760 BST/SW \u653e\u7f6e\u3002"
+                     },
+                     {
+                         "id":  "Q-003",
+                         "severity":  "medium",
+                         "title":  "\u8f93\u51fa\u7535\u5bb9\u4ec5 5\u00d722\u00b5F\uff0c\u4f4e\u4e8e\u63a8\u8350\u4e0b\u9650",
+                         "bbox":  [
+                                      864,
+                                      119,
+                                      282,
+                                      47
+                                  ],
+                         "comment":  "\u8f93\u51fa\u4fa7\u5408\u8ba1\u6807\u79f0\u4ec5 110\u00b5F\uff1b\u624b\u518c p.15 \u5efa\u8bae\u81f3\u5c11 5\u00d747\u00b5F \u9676\u74f7\u7535\u5bb9\uff0c\u5178\u578b\u5e94\u7528\u4e5f\u91c7\u7528 5\u00d747\u00b5F\u3002\u5f53\u524d\u6807\u79f0\u5bb9\u91cf\u4e0d\u8db3 47%\uff0c\u518d\u53e0\u52a0 5V \u76f4\u6d41\u504f\u538b\u964d\u989d\u540e\uff0c15A \u8d1f\u8f7d\u4e0b\u7eb9\u6ce2\u3001\u77ac\u6001\u548c\u7a33\u5b9a\u6027\u88d5\u91cf\u4e0d\u8db3\u3002",
+                         "evidence":  "JWM9215AEC Datasheet p.2\u3001p.15 Output Capacitor\u3002",
+                         "fix":  "\u6309\u6700\u5927\u8d1f\u8f7d\u548c\u77ac\u6001\u6307\u6807\u589e\u81f3\u81f3\u5c11 5\u00d747\u00b5F \u4f4e ESR \u9676\u74f7\u7535\u5bb9\uff0c\u6216\u6309\u6709\u6548\u5bb9\u91cf\u91cd\u65b0\u8ba1\u7b97\u5e76\u7ed9\u51fa\u4eff\u771f/\u5b9e\u6d4b\u88d5\u91cf\uff1b\u540c\u65f6\u6838\u9a8c\u8010\u538b\u548c\u76f4\u6d41\u504f\u538b\u964d\u989d\u3002"
+                     },
+                     {
+                         "id":  "Q-004",
+                         "severity":  "medium",
+                         "title":  "PG \u5206\u538b\u540e\u9ad8\u7535\u5e73\u4ec5\u7ea6 2.0V\uff0c\u9700\u6838\u5bf9\u540e\u7ea7\u903b\u8f91",
+                         "bbox":  [
+                                      288,
+                                      244,
+                                      64,
+                                      176
+                                  ],
+                         "comment":  "PG \u4e3a\u5f00\u6f0f\u8f93\u51fa\uff0cR75=10k\u03a9 \u63a5 12V\u3001R137=2k\u03a9 \u63a5\u5730\uff0c\u91ca\u653e\u65f6\u8282\u70b9\u4ec5 2.0V\uff0c\u62c9\u4f4e\u65f6\u7ea6 1.2mA \u704c\u7535\u6d41\u3002\u867d\u4f4e\u4e8e 4V \u7edd\u5bf9\u6700\u5927\u503c\uff0c\u4f46\u65e2\u975e 5V \u4e5f\u975e 3.3V\uff0c\u53ef\u80fd\u4e0d\u6ee1\u8db3\u540e\u7ea7 VIH\u3002",
+                         "evidence":  "JWM9215AEC Datasheet p.4\u3001p.7 PG\u3001p.13\u201314 Power Good\u3002",
+                         "fix":  "\u786e\u8ba4 PG_5V \u63a5\u6536\u7aef\u4f9b\u7535\u4e0e VIH/VIL\uff1b\u6539\u4e3a\u53ea\u4e0a\u62c9\u5230\u5141\u8bb8\u903b\u8f91\u7535\u6e90\uff08\u901a\u5e38 3.3V \u6216 1.8V\uff09\uff0c\u5220\u9664\u5bf9\u5730\u5206\u538b\u7535\u963b\uff0c\u5e76\u6309 IPG\u22643mA \u9009\u62e9\u4e0a\u62c9\u3002"
+                     },
+                     {
+                         "id":  "Q-005",
+                         "severity":  "medium",
+                         "title":  "FB11 \u989d\u5b9a 6A\uff0c\u9700\u786e\u8ba4 5V \u8f68\u6700\u5927\u8d1f\u8f7d",
+                         "bbox":  [
+                                      1162,
+                                      91,
+                                      162,
+                                      37
+                                  ],
+                         "comment":  "FB11\uff08BLM18KG260TN1D\uff09\u4e32\u8054\u5728\u6574\u4e2a VDD_5V \u8def\u5f84\u4e0a\uff0c\u8be5\u6599\u989d\u5b9a 6A\u3001DCR \u7ea6 7m\u03a9\uff1b\u800c JWM9215AEC \u6a21\u5757\u80fd\u529b\u4e3a 15A\u3002\u82e5 5V \u6700\u5927\u8d1f\u8f7d\u53ef\u80fd\u8d85\u8fc7 6A\uff0cFB11 \u4f1a\u6210\u4e3a\u8fc7\u6d41\u3001\u53d1\u70ed\u6216\u538b\u964d\u74f6\u9888\u3002",
+                         "evidence":  "Murata BLM18KG260TN1D \u89c4\u683c\uff1bJWM9215AEC Datasheet p.1/p.4\uff1a15A continuous output current\u3002",
+                         "fix":  "\u786e\u8ba4 VDD_5V \u6700\u5927\u76f4\u6d41\u8d1f\u8f7d\u53ca\u6e29\u5347\u964d\u989d\uff1b\u82e5\u5927\u4e8e 6A\uff0c\u6539\u7528\u8986\u76d6\u5cf0\u503c\u7535\u6d41\u7684\u78c1\u73e0\uff0c\u6216\u5220\u9664\u78c1\u73e0\u5e76\u7528\u4f4e\u963b\u94dc\u76ae/0\u03a9 \u8fde\u63a5\u3002"
+                     }
+                 ]
+}
